@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Python Certification - Student Portal</title>
+    <style>
+      :root {
+        --primary: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --code-bg: #282a36;
+        --text: #f8f8f2;
+      }
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background: #f0f2f5;
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+        margin: 0;
+      }
+      .quiz-card {
+        background: white;
+        width: 100%;
+        max-width: 800px;
+        padding: 40px;
+        border-radius: 24px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Code Editor Styling */
+      .code-window {
+        background: var(--code-bg);
+        color: var(--text);
+        padding: 25px;
+        border-radius: 12px;
+        font-family: "Fira Code", "Courier New", monospace;
+        margin: 20px 0;
+        border-left: 5px solid var(--primary);
+        line-height: 1.6;
+        font-size: 1.1rem;
+        position: relative;
+      }
+      .k {
+        color: #ff79c6;
+        font-weight: bold;
+      } /* Keywords */
+      .f {
+        color: #50fa7b;
+      } /* Functions */
+      .s {
+        color: #f1fa8c;
+      } /* Strings */
+      .n {
+        color: #bd93f9;
+      } /* Numbers */
+
+      .code-input {
+        background: #44475a;
+        border: 1px solid #6272a4;
+        color: #50fa7b;
+        font-family: inherit;
+        font-size: 1rem;
+        padding: 2px 8px;
+        border-radius: 4px;
+        outline: none;
+        width: 160px;
+        transition: 0.2s;
+      }
+      .code-input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
+      }
+
+      .progress-bar {
+        height: 10px;
+        background: #e2e8f0;
+        border-radius: 5px;
+        margin-bottom: 25px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--primary);
+        width: 0%;
+        transition: 0.5s;
+      }
+
+      .option {
+        display: block;
+        width: 100%;
+        padding: 18px;
+        margin: 12px 0;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        cursor: pointer;
+        background: white;
+        text-align: left;
+        font-size: 1rem;
+        transition: 0.2s;
+      }
+      .option:hover {
+        border-color: var(--primary);
+        background: #f0f7ff;
+        transform: translateY(-2px);
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 16px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 1.1rem;
+        margin-top: 10px;
+      }
+      #timer-display {
+        float: right;
+        color: #64748b;
+        font-weight: 800;
+        font-family: monospace;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="quiz-card">
+      <div id="setup-screen">
+        <h1 style="color: var(--primary); margin-top: 0">Python Basics Test</h1>
+        <p>Enter your full name to start the 15-question assessment.</p>
+        <form
+          onsubmit="
+            event.preventDefault();
+            startQuiz();
+          "
+        >
+          <input
+            type="text"
+            id="student-name"
+            placeholder="Full Name"
+            autofocus
+            required
+            style="
+              width: 100%;
+              padding: 15px;
+              border-radius: 10px;
+              border: 2px solid #ddd;
+              font-size: 1rem;
+              margin-bottom: 20px;
+              box-sizing: border-box;
+            "
+          />
+          <button type="submit" class="submit-btn">BEGIN ASSESSMENT</button>
+        </form>
+      </div>
+
+      <div id="quiz-ui" class="hidden">
+        <div id="timer-display">TIME: 0s</div>
+        <div class="progress-bar">
+          <div id="progress" class="progress-fill"></div>
+        </div>
+        <h2 id="question-text" style="margin-top: 0"></h2>
+        <div id="content-area"></div>
+        <div id="options-area"></div>
+        <button
+          id="editor-submit"
+          class="submit-btn hidden"
+          onclick="checkEditorAnswer()"
+        >
+          Submit Code
+        </button>
+      </div>
+
+      <div id="finish-screen" class="hidden" style="text-align: center">
+        <div style="font-size: 6rem; margin-bottom: 10px">✅</div>
+        <h1 style="color: var(--success)">Submission Successful</h1>
+        <p style="color: #64748b">
+          Your score and cheat-detection log have been sent to the teacher.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const questions = [
+        {
+          type: "choice",
+          q: "What is the output of this code?",
+          c: "<span class='f'>print</span>(<span class='f'>int</span>(<span class='n'>12.8</span>))",
+          a: "12",
+          o: ["12", "13", "12.8"],
+        },
+        {
+          type: "choice",
+          q: "Which symbol starts a comment?",
+          a: "#",
+          o: ["//", "#", "/*"],
+        },
+        {
+          type: "editor",
+          q: "Import the math library:",
+          c: "<input id='blank' class='code-input' placeholder='keyword'> math",
+          a: "import",
+        },
+        {
+          type: "choice",
+          q: "What data type is input() by default?",
+          a: "String",
+          o: ["Integer", "Float", "String"],
+        },
+        {
+          type: "editor",
+          q: "Convert '5.5' to a float:",
+          c: "val = <input id='blank' class='code-input'>(<span class='s'>'5.5'</span>)",
+          a: "float",
+        },
+        {
+          type: "choice",
+          q: "Which is proper snake_case?",
+          a: "user_score",
+          o: ["userScore", "user_score", "UserScore"],
+        },
+        {
+          type: "editor",
+          q: "Print 'Hello':",
+          c: "<input id='blank' class='code-input'>(<span class='s'>'Hello'</span>)",
+          a: "print",
+        },
+        { type: "choice", q: "Result of 2 ** 3?", a: "8", o: ["6", "8", "9"] },
+        {
+          type: "editor",
+          q: "Use modulus for remainder:",
+          c: "rem = <span class='n'>10</span> <input id='blank' class='code-input' style='width:50px'> <span class='n'>3</span>",
+          a: "%",
+        },
+        {
+          type: "choice",
+          q: "Result of 'A' + 'B'?",
+          a: "AB",
+          o: ["AB", "A B", "Error"],
+        },
+        {
+          type: "editor",
+          q: "Create an f-string:",
+          c: "n = <span class='n'>1</span>\n<span class='f'>print</span>(<input id='blank' class='code-input' style='width:200px' placeholder=\"f'...' \">)",
+          a: "f'{n}'",
+        },
+        {
+          type: "choice",
+          q: "What is type(100)?",
+          a: "int",
+          o: ["int", "float", "str"],
+        },
+        {
+          type: "editor",
+          q: "Check length of 'code':",
+          c: "<input id='blank' class='code-input'>(<span class='s'>'code'</span>)",
+          a: "len",
+        },
+        {
+          type: "choice",
+          q: "Symbol required after an 'if' statement?",
+          a: "Colon (:)",
+          o: ["Semicolon (;)", "Colon (:)", "Braces ({})"],
+        },
+        {
+          type: "editor",
+          q: "Boolean value for True:",
+          c: "active = <input id='blank' class='code-input'>",
+          a: "True",
+        },
+      ];
+
+      let current = 0,
+        score = 0,
+        studentName = "",
+        details = [],
+        tabSwitches = 0;
+      let startTime, timerInterval;
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") tabSwitches++;
+      });
+
+      function startQuiz() {
+        studentName = document.getElementById("student-name").value.trim();
+        if (!studentName) return;
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+          document.getElementById("timer-display").innerText =
+            `TIME: ${Math.floor((Date.now() - startTime) / 1000)}s`;
+        }, 1000);
+        document.getElementById("setup-screen").classList.add("hidden");
+        document.getElementById("quiz-ui").classList.remove("hidden");
+        showQuestion();
+      }
+
+      function showQuestion() {
+        const data = questions[current];
+        document.getElementById("question-text").innerText =
+          `${current + 1}. ${data.q}`;
+        document.getElementById("progress").style.width =
+          (current / questions.length) * 100 + "%";
+        const content = document.getElementById("content-area");
+        const options = document.getElementById("options-area");
+        const editBtn = document.getElementById("editor-submit");
+
+        content.innerHTML = data.c
+          ? `<div class="code-window">${data.c}</div>`
+          : "";
+
+        if (data.type === "choice") {
+          options.innerHTML = "";
+          editBtn.classList.add("hidden");
+          data.o.forEach((o) => {
+            const b = document.createElement("button");
+            b.className = "option";
+            b.innerText = o;
+            b.onclick = () => handleAnswer(o === data.a);
+            options.appendChild(b);
+          });
+        } else {
+          options.innerHTML = "";
+          editBtn.classList.remove("hidden");
+          setTimeout(() => {
+            const b = document.getElementById("blank");
+            b.focus();
+            b.onkeypress = (e) => {
+              if (e.key === "Enter") checkEditorAnswer();
+            };
+          }, 50);
+        }
+      }
+
+      function checkEditorAnswer() {
+        const val = document.getElementById("blank").value.trim();
+        handleAnswer(val === questions[current].a);
+      }
+
+      function handleAnswer(isCorrect) {
+        if (isCorrect) score++;
+        details.push({ q: questions[current].q, correct: isCorrect });
+        current++;
+        if (current < questions.length) showQuestion();
+        else finish();
+      }
+
+      function finish() {
+        clearInterval(timerInterval);
+        const duration = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("quiz-ui").classList.add("hidden");
+        document.getElementById("finish-screen").classList.remove("hidden");
+
+        const r = JSON.parse(localStorage.getItem("python_grades") || "[]");
+        r.push({
+          name: studentName,
+          score: Math.round((score / questions.length) * 100) + "%",
+          timeTaken: duration + "s",
+          date: new Date().toLocaleTimeString(),
+          details: details,
+          cheated: tabSwitches,
+        });
+        localStorage.setItem("python_grades", JSON.stringify(r));
+      }
+    </script>
+  </body>
+</html>
